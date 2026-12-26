@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-Puzzle | Search Algorithms Race</title>
+<style>
+  :root{--hatch-widget-bg:#0b1220;--hatch-widget-surface:#16213a;
+    --hatch-widget-surface-muted:#0f172a;--hatch-widget-text:#e2e8f0;
+    --hatch-widget-muted:#8aa0c0;--hatch-widget-border:#24365e;
+    --hatch-widget-accent:#22d3ee;--hatch-widget-on-accent:#0b1220;
+    --hatch-widget-focus:#22d3ee;--hatch-widget-shadow:rgba(0,0,0,.4)}
+  body{margin:0;background:#0b1220;font-family:Arial,Helvetica,sans-serif}
+  main{max-width:1200px;margin:0 auto;padding:20px 14px 28px}
+  .epr .card{background:#16213a}
+  .epr .tile.empty,.epr .prog{background:#0f172a}
+  .epr .stats .medal{color:#facc15}
+</style>
+</head>
+<body>
+<main>
+<style>
+  .epr{box-sizing:border-box;font-family:inherit;color:var(--hatch-widget-text);--orange:#f59e0b;--cyan:#22d3ee;--gold:#b45309;--ink:#0b1220}
+  html[data-theme="dark"] .epr{--gold:#facc15}
+  .epr *{box-sizing:border-box}
+  .epr h3{margin:0;text-align:center;font-size:17px;letter-spacing:.4px}
+  .epr .legend{text-align:center;font-size:11px;font-weight:700;margin:4px 0 10px}
+  .epr .legend .o{color:var(--orange)} .epr .legend .c{color:var(--cyan)}
+  .epr .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:10px}
+  .epr button{border:0;border-radius:8px;padding:8px 16px;font:inherit;font-weight:700;color:#fff;cursor:pointer}
+  .epr button:disabled{opacity:.45;cursor:default}
+  .epr .race{background:#22c55e}.epr .shuffle{background:#6366f1}.epr .reset{background:#64748b}
+  .epr .speed{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--hatch-widget-muted)}
+  .epr input[type=range]{width:110px;accent-color:var(--hatch-widget-accent)}
+  .epr .startwrap{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--hatch-widget-muted)}
+  .epr .mini{display:grid;grid-template-columns:repeat(3,16px);gap:2px}
+  .epr .mini div{height:16px;border-radius:3px;background:#94a3b8;color:var(--ink);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .epr .mini div.empty{background:var(--hatch-widget-surface-muted)}
+  .epr .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+  .epr .card{background:var(--hatch-widget-surface);border:1px solid var(--hatch-widget-border);border-radius:12px;padding:10px;text-align:center}
+  .epr .card h4{margin:0;font-size:16px}
+  .epr .tag{display:inline-block;font-size:8px;font-weight:800;letter-spacing:.5px;color:var(--ink);border-radius:4px;padding:2px 6px;margin:4px 0 8px}
+  .epr .board{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .epr .tile{aspect-ratio:1;border-radius:18%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--ink)}
+  .epr .tile.empty{background:var(--hatch-widget-surface-muted)}
+  .epr .prog{height:6px;border-radius:3px;background:var(--hatch-widget-surface-muted);margin:8px 0 4px;overflow:hidden}
+  .epr .prog i{display:block;height:100%;width:0;border-radius:3px;transition:width .1s linear}
+  .epr .status{font-size:12px;color:var(--hatch-widget-muted);min-height:16px}
+  .epr .stats{font-family:ui-monospace,Consolas,monospace;font-size:11px;text-align:left;white-space:pre-line;min-height:66px;margin-top:4px}
+  .epr .stats .medal{color:var(--gold)}
+  .epr .chart{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .epr .chart h5{margin:0 0 6px;font-size:12px}
+  .epr .crow{display:flex;align-items:center;gap:6px;font-size:11px;margin:3px 0}
+  .epr .crow .nm{width:44px;color:var(--hatch-widget-muted)}
+  .epr .crow .track{flex:1;height:13px}
+  .epr .crow .fill{height:100%;border-radius:3px;min-width:2px}
+  .epr .crow .val{font-family:ui-monospace,Consolas,monospace;min-width:34px}
+  .epr .hint{text-align:center;color:var(--hatch-widget-muted);font-size:12px;margin-top:10px}
+</style>
+<div class="epr" id="epr">
+  <h3>8-PUZZLE · SEARCH ALGORITHMS RACE</h3>
+  <div class="legend"><span class="o">■ Blind / Uninformed (BFS, DFS, UCS)</span> &nbsp; <span class="c">■ Informed (Greedy, A*)</span></div>
+  <div class="bar">
+    <span class="startwrap"><span class="mini" id="epr-mini"></span>Start<br>state</span>
+    <button class="race" id="epr-race">▶ RACE</button>
+    <button class="shuffle" id="epr-shuffle">Shuffle</button>
+    <button class="reset" id="epr-reset">Reset</button>
+    <span class="speed">Speed <input type="range" id="epr-speed" min="15" max="500" step="5"> (يمين = أبطأ)</span>
+  </div>
+  <div class="cards" id="epr-cards"></div>
+  <div class="chart" id="epr-chart"></div>
+  <div class="hint" id="epr-hint">دوسي RACE عشان تشوفي المقارنة بين الخمس algorithms</div>
+</div>
+<script>
+//CORE START
+const START=[1,2,0,4,8,3,7,6,5], GOAL=[1,2,3,4,5,6,7,8,0];
+const key=s=>s.join(",");
+function neighbors(s){const z=s.indexOf(0),r=Math.floor(z/3),c=z%3,out=[];
+  for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<3&&nc>=0&&nc<3){const t=s.slice(),j=nr*3+nc;t[z]=t[j];t[j]=0;out.push(t);}}
+  return out;}
+function manhattan(s){let d=0;for(let i=0;i<9;i++){const v=s[i];if(v){const g=v-1;
+  d+=Math.abs(Math.floor(i/3)-Math.floor(g/3))+Math.abs(i%3-g%3);}}return d;}
+function buildPath(parents,s){const path=[s];let k=key(s);
+  while(parents.get(k)){const p=parents.get(k);path.push(p);k=key(p);}return path.reverse();}
+function bfs(start){const parents=new Map([[key(start),null]]),q=[start];let head=0,nodes=0;
+  while(head<q.length){const s=q[head++];nodes++;
+    if(key(s)===key(GOAL))return{path:buildPath(parents,s),nodes};
+    for(const n of neighbors(s))if(!parents.has(key(n))){parents.set(key(n),s);q.push(n);}}
+  return{path:null,nodes};}
+function dfs(start){const parents=new Map([[key(start),null]]),stack=[start];let nodes=0;
+  while(stack.length){const s=stack.pop();nodes++;
+    if(key(s)===key(GOAL))return{path:buildPath(parents,s),nodes};
+    for(const n of neighbors(s))if(!parents.has(key(n))){parents.set(key(n),s);stack.push(n);}}
+  return{path:null,nodes};}
+function makeHeap(){const a=[];
+  const less=(x,y)=>x.p<y.p||(x.p===y.p&&x.c<y.c);
+  return{get size(){return a.length;},
+    push(p,c,s){a.push({p,c,s});let i=a.length-1;
+      while(i>0){const par=(i-1)>>1;if(!less(a[i],a[par]))break;[a[i],a[par]]=[a[par],a[i]];i=par;}},
+    pop(){const top=a[0],last=a.pop();
+      if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;
+        if(l<a.length&&less(a[l],a[m]))m=l;if(r<a.length&&less(a[r],a[m]))m=r;
+        if(m===i)break;[a[i],a[m]]=[a[m],a[i]];i=m;}}
+      return top;}};}
+function ucs(start){const parents=new Map([[key(start),null]]),cost=new Map([[key(start),0]]),
+  heap=makeHeap(),done=new Set();let count=1,nodes=0;heap.push(0,0,start);
+  while(heap.size){const{g:_,p:g,s}=heap.pop();const k=key(s);
+    if(done.has(k))continue;done.add(k);nodes++;
+    if(k===key(GOAL))return{path:buildPath(parents,s),nodes};
+    for(const n of neighbors(s)){const ng=g+1,nk=key(n);
+      if(!cost.has(nk)||ng<cost.get(nk)){cost.set(nk,ng);parents.set(nk,s);heap.push(ng,count++,n);}}}
+  return{path:null,nodes};}
+function greedy(start){const parents=new Map([[key(start),null]]),heap=makeHeap();
+  let count=1,nodes=0;heap.push(manhattan(start),0,start);
+  while(heap.size){const{s}=heap.pop();nodes++;
+    if(key(s)===key(GOAL))return{path:buildPath(parents,s),nodes};
+    for(const n of neighbors(s))if(!parents.has(key(n))){
+      parents.set(key(n),s);heap.push(manhattan(n),count++,n);}}
+  return{path:null,nodes};}
+function astar(start){const parents=new Map([[key(start),null]]),cost=new Map([[key(start),0]]),
+  heap=makeHeap(),done=new Set();let count=1,nodes=0;heap.push(manhattan(start),0,start);
+  while(heap.size){const{s}=heap.pop();const k=key(s);
+    if(done.has(k))continue;done.add(k);nodes++;
+    if(k===key(GOAL))return{path:buildPath(parents,s),nodes};
+    for(const n of neighbors(s)){const ng=cost.get(k)+1,nk=key(n);
+      if(!cost.has(nk)||ng<cost.get(nk)){cost.set(nk,ng);parents.set(nk,s);
+        heap.push(ng+manhattan(n),count++,n);}}}
+  return{path:null,nodes};}
+const ALGOS=[
+  {type:"Uninformed",name:"BFS",func:bfs},{type:"Uninformed",name:"DFS",func:dfs},
+  {type:"Uninformed",name:"UCS",func:ucs},{type:"Informed",name:"Greedy",func:greedy},
+  {type:"Informed",name:"A*",func:astar}];
+function runAlgo(func,start){const t0=performance.now();const r=func(start);
+  return{path:r.path,nodes:r.nodes,moves:r.path?r.path.length-1:0,time:performance.now()-t0};}
+//CORE END
+(function(){
+  const $=id=>document.getElementById(id);
+  const bridge=window.hatchWidget;
+  let state=bridge?bridge.getState({start:START.slice(),speed:120}):{start:START.slice(),speed:120};
+  let start=state.start.slice(), busy=false, timer=null, cards=[];
+  const save=()=>{state={start:start.slice(),speed:+$("epr-speed").value};
+    if(bridge)bridge.setState(state);};
+  function boardHTML(s,color){return s.map(v=>v?
+    `<div class="tile" style="background:${color}">${v}</div>`:
+    `<div class="tile empty"></div>`).join("");}
+  function buildCards(){
+    $("epr-cards").innerHTML=ALGOS.map((a,i)=>{
+      const color=a.type==="Informed"?"var(--cyan)":"var(--orange)";
+      return `<div class="card"><h4>${a.name}</h4>
+        <span class="tag" style="background:${color}">${a.type==="Informed"?"INFORMED":"BLIND / UNINFORMED"}</span>
+        <div class="board" id="epr-board-${i}"></div>
+        <div class="prog"><i id="epr-prog-${i}" style="background:${color}"></i></div>
+        <div class="status" id="epr-status-${i}">Ready</div>
+        <div class="stats" id="epr-stats-${i}"></div></div>`;}).join("");
+    cards=ALGOS.map((a,i)=>({algo:a,path:null,idx:0,stride:1,
+      color:a.type==="Informed"?"#22d3ee":"#f59e0b"}));
+  }
+  function refresh(){
+    $("epr-mini").innerHTML=start.map(v=>
+      `<div class="${v?"":"empty"}">${v||""}</div>`).join("");
+    cards.forEach((c,i)=>{c.path=null;c.idx=0;
+      $("epr-board-"+i).innerHTML=boardHTML(start,c.color);
+      $("epr-prog-"+i).style.width="0";
+      $("epr-status-"+i).textContent="Ready";
+      $("epr-stats-"+i).textContent="";});
+    $("epr-chart").innerHTML="";
+    $("epr-hint").textContent="دوسي RACE عشان تشوفي المقارنة بين الخمس algorithms";
+  }
+  function setBusy(v){busy=v;
+    ["epr-race","epr-shuffle","epr-reset"].forEach(id=>$(id).disabled=v);}
+  function drawChart(results){
+    const panels=[["Nodes expanded",r=>r.nodes,v=>v.toFixed(0)],
+      ["Path length (moves)",r=>r.moves,v=>v.toFixed(0)],
+      ["Time (ms)",r=>r.time,v=>v.toFixed(1)]];
+    $("epr-chart").innerHTML=panels.map(([title,get,fmt])=>{
+      const vals=results.map(r=>r.path?get(r):0);
+      const top=Math.max(...vals.map(v=>Math.log10(1+v)))||1;
+      const rows=vals.map((v,i)=>`<div class="crow"><span class="nm">${ALGOS[i].name}</span>
+        <span class="track"><span class="fill" style="display:block;background:${cards[i].color};width:${Math.max(2,100*Math.log10(1+v)/top)}%"></span></span>
+        <span class="val">${fmt(v)}</span></div>`).join("");
+      return `<div><h5>${title} (log scale)</h5>${rows}</div>`;}).join("");
+    $("epr-hint").textContent="";
+  }
+  function tick(){
+    let running=false;
+    cards.forEach((c,i)=>{
+      if(!c.path||c.idx>=c.path.length-1)return;
+      const last=c.path.length-1;
+      c.idx=Math.min(last,c.idx+c.stride);
+      $("epr-board-"+i).innerHTML=boardHTML(c.path[c.idx],c.color);
+      $("epr-prog-"+i).style.width=(100*c.idx/last)+"%";
+      if(c.idx===last)$("epr-status-"+i).textContent=
+        "Solved ✔"+(c.stride>1?` (fast-forward x${c.stride})`:"");
+      else running=true;
+    });
+    if(!running){clearInterval(timer);timer=null;setBusy(false);}
+  }
+  function race(){
+    if(busy)return;
+    if(key(start)===key(GOAL))shuffle();
+    setBusy(true);refresh();
+    cards.forEach((c,i)=>$("epr-status-"+i).textContent="Searching...");
+    setTimeout(()=>{
+      const results=cards.map(c=>runAlgo(c.algo.func,start));
+      const ok=results.filter(r=>r.path);
+      const best={fastest:Math.min(...ok.map(r=>r.time)),
+        "fewest nodes":Math.min(...ok.map(r=>r.nodes)),
+        shortest:Math.min(...ok.map(r=>r.moves))};
+      results.forEach((r,i)=>{
+        const c=cards[i];
+        if(!r.path){$("epr-status-"+i).textContent="No solution";return;}
+        c.path=r.path;c.idx=0;c.stride=Math.max(1,Math.floor(r.path.length/120));
+        $("epr-status-"+i).textContent="Solving...";
+        const medals=[["fastest",r.time],["fewest nodes",r.nodes],["shortest",r.moves]]
+          .filter(([n,v])=>v===best[n]).map(([n])=>n);
+        $("epr-stats-"+i).innerHTML=
+          `Time  : ${r.time.toFixed(1)} ms\nNodes : ${r.nodes}\nMoves : ${r.moves}`+
+          medals.map(m=>`\n<span class="medal">★ ${m}</span>`).join("");
+      });
+      drawChart(results);
+      timer=setInterval(tick,+$("epr-speed").value);
+    },30);
+  }
+  function shuffle(){
+    if(busy)return;
+    let s=GOAL.slice(),prev=null;
+    const steps=25+Math.floor(Math.random()*21);
+    for(let i=0;i<steps;i++){
+      const opts=neighbors(s).filter(n=>!prev||key(n)!==key(prev));
+      prev=s;s=opts[Math.floor(Math.random()*opts.length)];}
+    start=s;save();refresh();
+  }
+  buildCards();
+  $("epr-speed").value=state.speed||120;
+  refresh();
+  $("epr-race").addEventListener("click",race);
+  $("epr-shuffle").addEventListener("click",shuffle);
+  $("epr-reset").addEventListener("click",()=>{if(!busy){start=START.slice();save();refresh();}});
+  $("epr-speed").addEventListener("change",()=>{save();
+    if(timer){clearInterval(timer);timer=setInterval(tick,+$("epr-speed").value);}});
+  if(bridge)document.addEventListener("hatch-widget-state",e=>{
+    if(e.detail&&e.detail.state&&!busy){
+      state=e.detail.state;start=state.start.slice();
+      $("epr-speed").value=state.speed||120;refresh();}});
+})();
+</script>
+
+</main>
+</body>
+</html>
